@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: bidding_db
+      POSTGRES_USER: bidding_user
+      POSTGRES_PASSWORD: dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - bidding-network
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --requirepass dev_redis_pass
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - bidding-network
+
+  backend:
+    build:
+      context: ./task-1-websocket-bidding/backend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "4000:4000"
+      - "9090:9090"
+    environment:
+      - NODE_ENV=development
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_NAME=bidding_db
+      - DATABASE_USER=bidding_user
+      - DATABASE_PASSWORD=dev_password
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=dev_redis_pass
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./task-1-websocket-bidding/backend:/app
+      - /app/node_modules
+    networks:
+      - bidding-network
+
+  frontend:
+    build:
+      context: ./task-1-websocket-bidding/frontend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_SOCKET_URL=http://localhost:4000
+    volumes:
+      - ./task-1-websocket-bidding/frontend:/app
+      - /app/node_modules
+    networks:
+      - bidding-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  bidding-network:
+    driver: bridge

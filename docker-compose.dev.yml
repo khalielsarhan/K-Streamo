@@ -1,0 +1,144 @@
+
+
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: bidding_db
+      POSTGRES_USER: bidding_user
+      POSTGRES_PASSWORD: bidding_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - bidding-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bidding_user -d bidding_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - bidding-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  backend-1:
+    build:
+      context: ./web-socket-bidding/backend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "4000:4000"
+    environment:
+      - NODE_ENV=development
+      - SERVER_ID=backend-1
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_NAME=bidding_db
+      - DATABASE_USER=bidding_user
+      - DATABASE_PASSWORD=bidding_password
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
+      - SOCKET_CORS_ORIGIN=http://localhost:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./web-socket-bidding/backend/src:/app/src
+      - ./web-socket-bidding/backend/tsconfig.json:/app/tsconfig.json
+    networks:
+      - bidding-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    command: npm run start:dev
+
+  backend-2:
+    build:
+      context: ./web-socket-bidding/backend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "4001:4000"
+    environment:
+      - NODE_ENV=development
+      - SERVER_ID=backend-2
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_NAME=bidding_db
+      - DATABASE_USER=bidding_user
+      - DATABASE_PASSWORD=bidding_password
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
+      - SOCKET_CORS_ORIGIN=http://localhost:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./web-socket-bidding/backend/src:/app/src
+      - ./web-socket-bidding/backend/tsconfig.json:/app/tsconfig.json
+    networks:
+      - bidding-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    command: npm run start:dev
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./web-socket-bidding/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend-1
+      - backend-2
+    networks:
+      - bidding-network
+
+  frontend:
+    build:
+      context: ./web-socket-bidding/frontend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_SOCKET_URL=http://localhost
+      - VITE_API_URL=http://localhost/api
+    volumes:
+      - ./web-socket-bidding/frontend/src:/app/src
+      - ./web-socket-bidding/frontend/index.html:/app/index.html
+      - ./web-socket-bidding/frontend/vite.config.ts:/app/vite.config.ts
+    networks:
+      - bidding-network
+    command: npm run dev
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  bidding-network:
+    driver: bridge
