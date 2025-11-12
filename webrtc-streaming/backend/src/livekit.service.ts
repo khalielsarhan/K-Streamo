@@ -8,7 +8,7 @@
 
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
+import { AccessToken, RoomServiceClient, TrackSource } from 'livekit-server-sdk';
 
 @Injectable()
 export class LiveKitService {
@@ -54,32 +54,32 @@ export class LiveKitService {
   /**
    * Generate access token for a participant
    */
-  generateToken(
-    roomName: string,
-    participantName: string,
-    canPublish: boolean = false,
-  ): string {
-    const apiKey = this.configService.get('LIVEKIT_API_KEY');
-    const apiSecret = this.configService.get('LIVEKIT_API_SECRET');
+  async generateToken(
+  roomName: string,
+  participantName: string,
+  canPublish: boolean = false,
+): Promise<string> {
+  const apiKey = this.configService.get('LIVEKIT_API_KEY');
+  const apiSecret = this.configService.get('LIVEKIT_API_SECRET');
 
-    const token = new AccessToken(apiKey, apiSecret);
-    token.addGrant({
-      room: roomName,
-      roomJoin: true,
-      canPublish,
-      canPublishData: true,
-      canSubscribe: true,
-      canPublishSources: ['camera', 'microphone', 'screen_share'],
-    });
+  const token = new AccessToken(apiKey, apiSecret);
+  token.addGrant({
+    room: roomName,
+    roomJoin: true,
+    canPublish,
+    canPublishData: true,
+    canSubscribe: true,
+    canPublishSources: ['camera', 'microphone', 'screen_share'] as unknown as TrackSource[],
+  });
 
-    token.identity = participantName;
-    token.metadata = JSON.stringify({
-      participantName,
-      timestamp: new Date().toISOString(),
-    });
+  token.identity = participantName;
+  token.metadata = JSON.stringify({
+    participantName,
+    timestamp: new Date().toISOString(),
+  });
 
-    return token.toJwt();
-  }
+  return await token.toJwt(); 
+}
 
   /**
    * Get list of rooms from all LiveKit servers

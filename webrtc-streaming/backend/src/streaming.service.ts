@@ -90,7 +90,7 @@ export class StreamingService {
       role === 'host' ? room.primaryLiveKitServer : this.livekitService.selectLiveKitServer(role);
 
     // Generate access token
-    const token = this.livekitService.generateToken(
+    const token =  await this.livekitService.generateToken(
       room.roomName,
       participantName,
       role === 'host',
