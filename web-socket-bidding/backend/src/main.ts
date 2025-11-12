@@ -1,9 +1,9 @@
 /*
  * Copyright (c) 2025 Noureldin Khalil. All rights reserved.
- * 
+ *
  * This software is proprietary and confidential.
  * Unauthorized copying, distribution, or modification of this file is strictly prohibited.
- * 
+ *
  * Rwaj Backend Technical Test - WebSocket Bidding Application
  * This implementation demonstrates real-time bidding with distributed architecture,
  * Redis caching, PostgreSQL persistence, and Kubernetes deployment capabilities.
@@ -12,7 +12,7 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { WsAdapter } from '@nestjs/platform-ws';
+import { IoAdapter } from '@nestjs/platform-socket.io';
 import { AppModule } from './app.module';
 import { setupSwagger } from './config/swagger.config';
 import { setupMetrics } from './config/metrics.config';
@@ -27,8 +27,8 @@ async function bootstrap() {
     credentials: true,
   });
 
-  // Use WebSocket adapter
-  app.useWebSocketAdapter(new WsAdapter(app));
+  // Use WebSocket adapter (socket.io)
+  app.useWebSocketAdapter(new IoAdapter(app));
 
   // Global validation pipe
   app.useGlobalPipes(

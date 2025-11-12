@@ -1,6 +1,6 @@
 /**
  * Copyright (c) 2025 Noureldin Khalil. All rights reserved.
- * 
+ *
  * BiddingService - Core business logic for real-time bidding system.
  * Handles bid placement with distributed locking, Redis caching, and PostgreSQL persistence.
  * Uses atomic operations to prevent race conditions in multi-instance setup.
@@ -112,11 +112,7 @@ export class BiddingService {
 
     // Cache the result
     if (bid) {
-      await this.redisService.set(
-        cacheKey,
-        JSON.stringify(bid),
-        3600,
-      );
+      await this.redisService.set(cacheKey, JSON.stringify(bid), 3600);
     }
 
     return bid || null;
@@ -129,12 +125,19 @@ export class BiddingService {
     const cacheKey = `${this.BID_HISTORY_KEY}${auctionId}`;
 
     // Try to get from Redis cache
-    const cachedHistory = await this.redisService.lrange(cacheKey, 0, limit - 1);
+    const cachedHistory = await this.redisService.lrange(
+      cacheKey,
+      0,
+      limit - 1,
+    );
     if (cachedHistory && cachedHistory.length > 0) {
       try {
         return cachedHistory
-          .map(item => JSON.parse(item) as Bid)
-          .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+          .map((item) => JSON.parse(item) as Bid)
+          .sort(
+            (a, b) =>
+              new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+          );
       } catch (error) {
         this.logger.warn(`Failed to parse cached bid history for ${auctionId}`);
       }
@@ -151,7 +154,7 @@ export class BiddingService {
     // Cache the result
     if (bids.length > 0) {
       const pipeline = this.redisService.pipeline();
-      bids.forEach(bid => {
+      bids.forEach((bid) => {
         pipeline.lpush(cacheKey, JSON.stringify(bid));
       });
       pipeline.expire(cacheKey, 3600);
@@ -164,9 +167,12 @@ export class BiddingService {
   /**
    * Initialize auction state (create initial bid)
    */
-  async initializeAuction(auctionId: string, initialPrice: number = 0): Promise<Bid> {
+  async initializeAuction(
+    auctionId: string,
+    initialPrice: number = 0,
+  ): Promise<Bid> {
     const cacheKey = `${this.CURRENT_BID_KEY}${auctionId}`;
-    
+
     // Check if already initialized
     const existingBid = await this.getCurrentBid(auctionId);
     if (existingBid) {
@@ -184,11 +190,7 @@ export class BiddingService {
     const savedBid = await this.bidRepository.save(initialBid);
 
     // Cache it
-    await this.redisService.set(
-      cacheKey,
-      JSON.stringify(savedBid),
-      3600,
-    );
+    await this.redisService.set(cacheKey, JSON.stringify(savedBid), 3600);
 
     return savedBid;
   }
@@ -200,8 +202,8 @@ export class BiddingService {
     // Get all bid history keys from Redis
     const pattern = `${this.BID_HISTORY_KEY}*`;
     const keys = await this.redisService.keys(pattern);
-    
-    return keys.map(key => key.replace(this.BID_HISTORY_KEY, ''));
+
+    return keys.map((key) => key.replace(this.BID_HISTORY_KEY, ''));
   }
 
   /**

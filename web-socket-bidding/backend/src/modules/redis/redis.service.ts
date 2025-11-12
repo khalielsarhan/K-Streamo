@@ -1,6 +1,6 @@
 /**
  * Copyright (c) 2025 Noureldin Khalil. All rights reserved.
- * 
+ *
  * RedisService - Distributed Redis operations with atomic lock support.
  * Implements Lua-based distributed locking for concurrent bid placement.
  * Manages pub/sub for real-time state synchronization across backend instances.
@@ -90,7 +90,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     await this.pubClient.publish(channel, message);
   }
 
-  async subscribe(channel: string, callback: (message: string) => void): Promise<void> {
+  async subscribe(
+    channel: string,
+    callback: (message: string) => void,
+  ): Promise<void> {
     await this.subClient.subscribe(channel);
     this.subClient.on('message', (chn, msg) => {
       if (chn === channel) {
@@ -100,18 +103,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   // Distributed lock operations
-  async acquireLock(
-    key: string,
-    value: string,
-    ttl: number,
-  ): Promise<boolean> {
-    const result = await this.redisClient.set(
-      key,
-      value,
-      'EX',
-      ttl,
-      'NX',
-    );
+  async acquireLock(key: string, value: string, ttl: number): Promise<boolean> {
+    const result = await this.redisClient.set(key, value, 'EX', ttl, 'NX');
     return result === 'OK';
   }
 

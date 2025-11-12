@@ -1,6 +1,5 @@
 
-**task-2-webrtc-streaming/backend/package.json**
-```json
+
 {
   "name": "rwaj-streaming-backend",
   "version": "1.0.0",

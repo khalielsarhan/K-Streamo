@@ -1,6 +1,6 @@
 /**
  * Copyright (c) 2025 Noureldin Khalil. All rights reserved.
- * 
+ *
  * BiddingGateway - WebSocket gateway for real-time bidding events.
  * Handles WebSocket connections, bid placement events, and broadcasts updates to all connected clients.
  * Uses socket.io namespace for room-based bidding auctions.
@@ -31,7 +31,9 @@ import { WsExceptionFilter } from '../../common/filters/ws-exception.filter';
 })
 @UseFilters(WsExceptionFilter)
 @UseGuards(WsThrottlerGuard)
-export class BiddingGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class BiddingGateway
+  implements OnGatewayConnection, OnGatewayDisconnect
+{
   @WebSocketServer()
   server: Server;
 
@@ -42,7 +44,7 @@ export class BiddingGateway implements OnGatewayConnection, OnGatewayDisconnect 
   async handleConnection(client: Socket) {
     try {
       const auctionId = client.handshake.query.auctionId as string;
-      
+
       if (!auctionId) {
         client.disconnect();
         return;
@@ -53,7 +55,7 @@ export class BiddingGateway implements OnGatewayConnection, OnGatewayDisconnect 
 
       // Join room for specific auction
       client.join(`auction:${auctionId}`);
-      
+
       // Send current bid state to newly connected client
       const currentBid = await this.biddingService.getCurrentBid(auctionId);
       client.emit('currentBid', currentBid);
@@ -63,7 +65,7 @@ export class BiddingGateway implements OnGatewayConnection, OnGatewayDisconnect 
       client.emit('bidHistory', bidHistory);
 
       this.logger.log(`Client ${client.id} connected to auction ${auctionId}`);
-      
+
       // Notify others about new connection
       client.to(`auction:${auctionId}`).emit('userJoined', {
         userId: client.id,
@@ -77,12 +79,14 @@ export class BiddingGateway implements OnGatewayConnection, OnGatewayDisconnect 
 
   handleDisconnect(client: Socket) {
     this.logger.log(`Client ${client.id} disconnected`);
-    
+
     // Notify others about user leaving
     const rooms = Array.from(client.rooms);
-    const auctionRooms = rooms.filter((room: string) => room.startsWith('auction:'));
-    
-    auctionRooms.forEach(room => {
+    const auctionRooms = rooms.filter((room: string) =>
+      room.startsWith('auction:'),
+    );
+
+    auctionRooms.forEach((room) => {
       client.to(room).emit('userLeft', {
         userId: client.id,
         timestamp: new Date(),
@@ -96,7 +100,7 @@ export class BiddingGateway implements OnGatewayConnection, OnGatewayDisconnect 
     @MessageBody() placeBidDto: PlaceBidDto,
   ) {
     try {
-      const { auctionId, amount, userId } = placeBidDto;
+      const { auctionId, amount } = placeBidDto;
 
       // Validate bid amount
       const currentBid = await this.biddingService.getCurrentBid(auctionId);
@@ -133,19 +137,21 @@ export class BiddingGateway implements OnGatewayConnection, OnGatewayDisconnect 
   ) {
     try {
       const { auctionId } = data;
-      
+
       // Leave all auction rooms
       const currentRooms = Array.from(client.rooms);
-      const auctionRooms = currentRooms.filter((room: string) => room.startsWith('auction:'));
-      auctionRooms.forEach(room => client.leave(room));
-      
+      const auctionRooms = currentRooms.filter((room: string) =>
+        room.startsWith('auction:'),
+      );
+      auctionRooms.forEach((room) => client.leave(room));
+
       // Join new auction room
       client.join(`auction:${auctionId}`);
-      
+
       // Send current state
       const currentBid = await this.biddingService.getCurrentBid(auctionId);
       const bidHistory = await this.biddingService.getBidHistory(auctionId);
-      
+
       client.emit('auctionJoined', {
         auctionId,
         currentBid,

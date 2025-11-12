@@ -1,6 +1,6 @@
 /**
  * Copyright (c) 2025 Noureldin Khalil. All rights reserved.
- * 
+ *
  * Application Module - Main entry point for the NestJS application.
  * Configures all modules: Configuration, ThrottlerGuard, TypeORM, Redis, Bidding, Health.
  */
@@ -27,12 +27,10 @@ import configuration from './config/configuration';
     ThrottlerModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => [
-        {
-          ttl: config.get('THROTTLE_TTL') || 60000,
-          limit: config.get('THROTTLE_LIMIT') || 100,
-        },
-      ],
+      useFactory: (config: ConfigService) => ({
+        ttl: config.get('THROTTLE_TTL') || 60000,
+        limit: config.get('THROTTLE_LIMIT') || 100,
+      }),
     }),
     TerminusModule,
     DatabaseModule,
