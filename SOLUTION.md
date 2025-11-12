@@ -734,7 +734,7 @@ For issues or questions:
 
 ---
 
-## 🎓 Learning Outcomes
+##  Learning Outcomes
 
 ### Technologies Demonstrated
 
