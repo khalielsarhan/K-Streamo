@@ -4,7 +4,6 @@ import { BidHistory } from './components/BidHistory';
 import { CurrentBid } from './components/CurrentBid';
 import { ConnectionStatus } from './components/ConnectionStatus';
 import { useBidding } from './hooks/useBidding';
-import './App.css';
 
 const App: React.FC = () => {
   const [auctionId, setAuctionId] = useState<string>('auction-1');
@@ -117,7 +116,7 @@ const App: React.FC = () => {
 
         {/* Footer */}
         <div className="mt-12 text-center text-gray-500 text-sm">
-          <p>Rwaj Technical Test - WebSocket Bidding System</p>
+          <p>K-Streamo - WebSocket Bidding System</p>
         </div>
       </div>
     </div>

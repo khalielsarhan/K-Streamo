@@ -20,7 +20,7 @@ export class LoggingInterceptor implements NestInterceptor {
       tap(() => {
         const response = context.switchToHttp().getResponse();
         const delay = Date.now() - now;
-        
+
         this.logger.log(
           `${request.method} ${request.url} ${response.statusCode} - ${delay}ms`,
         );
